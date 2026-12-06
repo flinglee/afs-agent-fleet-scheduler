@@ -1,0 +1,4 @@
+-- v1.1 S5：CRUD 管理所需字段（runner 在线心跳/显示名、project 显示名）
+ALTER TABLE runners ADD COLUMN IF NOT EXISTS last_seen TIMESTAMPTZ;
+ALTER TABLE runners ADD COLUMN IF NOT EXISTS label VARCHAR;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS label VARCHAR;

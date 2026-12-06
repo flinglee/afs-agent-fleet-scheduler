@@ -1,0 +1,5 @@
+-- v1.1：Runner 上报机器信息 + CLI 登录态（自动建 slot / 登录态经控制面可见）
+ALTER TABLE runners ADD COLUMN IF NOT EXISTS os VARCHAR;
+ALTER TABLE runners ADD COLUMN IF NOT EXISTS ip VARCHAR;
+ALTER TABLE runners ADD COLUMN IF NOT EXISTS agent_status JSONB;
+ALTER TABLE slots ADD COLUMN IF NOT EXISTS agent_url VARCHAR;

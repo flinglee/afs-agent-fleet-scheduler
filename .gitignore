@@ -1,0 +1,66 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.venv-runner/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# 运行配置与凭据（绝不进 git）
+config.yaml
+.env
+.env.*
+secrets/
+*.pem
+*.key
+
+# 运行产物 / 分发包（含凭据与 runtime，绝不进 git）
+.runner_env
+dist-package/
+persistent-*.log
+multi-*.log
+e2e-*.log
+data/
+task-logs/
+*.db
+*.diff
+progress.md
+merge_notes.md
+.fleet.lock
+
+# 前端
+web-dashboard/node_modules/
+web-dashboard/dist/
+web-dashboard/.vite/
+
+# 工具
+# nssm.exe 等 Windows 服务安装工具（本地使用，不进 git）
+bin/
+.idea/
+.vscode/
+*.log
+node_modules/
+.venv/
+venv/
+dist/
+__pycache__/
+*.log
+.env
+data/
+backups/
+*.zip
+*.7z
+
+# Memorix IDE 配置脚本的本地凭据与生成物（绝不进 git）
+tools/memorix-token.txt
+tools/trae-mcp-snippet.json
+tools/*.bak-*
+
+# 本地临时脚本/诊断脚本（不进 git）
+_*.sh
+_*.ps1
+_*.py
+*.gif

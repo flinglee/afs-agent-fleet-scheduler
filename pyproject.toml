@@ -1,0 +1,14 @@
+[project]
+name = "agent-fleet-scheduler"
+version = "1.0.0"
+description = "AFS 多智能体编排调度系统（阶段 1）"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

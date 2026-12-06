@@ -1,0 +1,124 @@
+version: 1.0
+database:
+  # 阶段 1 测试域 .40：AFS 与 PG 同机走服务名 pg；本地开发用 127.0.0.1
+  host: "127.0.0.1"
+  port: 5432
+  database: "afs"
+  user: "afs"
+  password_env: "AFS_PG_PASSWORD"
+  pool_size: 10
+  echo_sql: false
+  # 本地无 PG 时可临时用 SQLite（仅开发/单测；claim 的 FOR UPDATE SKIP LOCKED 将被忽略）
+  # url_override: "sqlite:///./afs_dev.db"
+roles:
+  supervisors:
+    - user: admin
+  workers:
+    - user: worker1
+slots:
+  - slot_id: slot-01
+    runner_host: PC-A
+    caps: [code]              # v1.1 FR-14.2：能力标签 code|test|doc|ops
+    group: data
+  - slot_id: slot-02
+    runner_host: PC-A
+    caps: [test, doc]
+    group: data
+  - slot_id: slot-03
+    runner_host: PC-B
+    caps: [ops, code]
+    group: base
+  - slot_id: slot-04
+    runner_host: PC-B
+    caps: [doc]
+    group: base
+max_slot_per_runner: 4
+nas_prefix: "Z:\\agent-projects"
+nas_mount_in_container: "/mnt/nas/agent-projects"
+git_default_host: "http://127.0.0.1"
+default_branch: "main"
+lock_timeout_minutes: 30
+task_timeout_seconds: 1800
+limits:
+  max_concurrent_per_runner: 2
+  memory_mb_per_agent: 4096
+web:
+  tls: true
+  host: "0.0.0.0"
+  port: 8041
+  static_mode: "fastapi"        # fastapi | proxy
+  token_ttl_hours: 8
+  cors_origins: ["http://localhost:5173"]
+runner:
+  lease_ttl_minutes: 10         # 任务租约 TTL
+  renew_ratio: 3               # 每 TTL/3 续期一次
+  poll_interval_seconds: 3
+  token_ttl_minutes: 10         # Runner 短期签名 token 有效期
+  token_signing_key_env: "AFS_RUNNER_TOKEN_KEY"
+  agent_probe_interval_seconds: 60   # P0-1：本机 CLI 登录态探测缓存周期
+  status_interval_seconds: 30        # P0-1：Runner 状态上报周期（刷新 last_seen）
+gitlab:
+  api_base: "http://127.0.0.1/api/v4"
+  token_env: "AFS_GITLAB_TOKEN"  # 专用最小权限 token（仅建仓）
+  default_namespace: "team"
+openproject:                    # 详设 §15：任务来源适配器（P2）
+  enabled: false                # 部署 OpenProject 后改 true
+  base_url: "http://127.0.0.1:8080"
+  token_env: "AFS_OPENPROJECT_TOKEN"
+  project_map: {}               # OpenProject project id -> AFS 调度项目名，如 {"3": "ai-knowledge-base"}
+  poll_interval_minutes: 5
+memorix:
+  enabled: false                # 阶段 2 启用；false 时全部记忆调用 no-op
+  endpoint: "http://127.0.0.1:3211/mcp"
+  health_url: "http://127.0.0.1:3211/health"
+  auth_token_env: "MEMORIX_HTTP_AUTH_TOKEN"
+  timeout_seconds: 5
+  retry_max: 2
+  circuit_breaker_threshold: 5
+llm_gateway:                     # v1.1 FR-14：强模型统一网关，AFS 不配各家 key
+  enabled: false                 # 三级分工启用后改 true
+  base_url: "http://127.0.0.1:8021"
+  token_env: "AFS_LLM_GATEWAY_TOKEN"
+  decompose_model: "bailian-dcp"
+  review_model: "deepseek"
+  timeout_seconds: 60
+  allow_paid: false              # 网关侧策略为准
+  lock_ttl_minutes: 15          # 必须 <= lock_timeout_minutes
+planner:                         # 拆解任务的 agent 分配策略
+  preferred_agent: "doubao_api"  # 拆出的任务优先派给谁（当前豆包 key 最多）
+  prefer_ratio: 0.6
+  epic_agent_exclude: [qoder]
+  exec_host: ""                  # P0-7：单一事实仓所在机器；业务任务未指定 runner 时绑定到它
+review:                          # 评审与验收闸门（改进方案 v2.1 P0-4/P0-6/P0-7）
+  auto_accept_on_ai_pass: false  # AI pass 直接采纳（只对 auto_accept_capabilities 且有验收标准的任务生效）
+  auto_accept_capabilities: [doc, test]
+  max_requeue: 3                 # AI 驳回重排上限，超限转人工
+  require_ai_verdict: true       # 业务任务无 AI verdict 不得 accepted
+  merge_on_accept: true          # 采纳即合入执行机主仓并 commit
+  probe_auto_cancel: true        # 探针跑完自动 cancelled，不进评审
+  pr_workflow: false             # P2-7：开启后采纳改为推 afs/<task_id> 分支 + 开 GitLab MR
+  pr_branch_prefix: "afs/"
+  pr_target_branch: ""           # 空=用 project.branch（通常是 main）
+  pr_ssh_key: ""                 # SSH 部署密钥路径（如 /root/.ssh/id_afs_deploy）；空=系统默认
+  pr_timeout_seconds: 120
+doctor:                          # afsctl doctor 判定阈值（P0-7 识别空壳 checkout）
+  min_tracked_files: 50
+  required_paths: [backend, frontend]
+  expected_cli_versions: {}      # W7：版本钉住，如 {codebuddy: "2.187", qoder: "1.1"}；空=只展示不比对
+notify:                          # P2-1 异常上浮（无 webhook 时全 no-op）
+  enabled: true
+  channel: feishu                # feishu | dingtalk | wecom | generic（通用 JSON webhook）
+  webhook_env: ""                # 留空按 channel 取默认：feishu=AFS_FEISHU_WEBHOOK，其它=AFS_NOTIFY_WEBHOOK
+  notify_failed: true
+  notify_high_risk: true
+acp:                             # P2-5 通用 ACP 客户端（agent_type=acp 时生效）
+  enabled: false
+  agent_command: []              # 如 ["npx","-y","@zed-industries/claude-code-acp"]；也可用 AFS_ACP_COMMAND
+  protocol_version: 1
+  auto_approve: true             # 工具权限请求自动允许（无人值守）
+  cancel_grace_seconds: 5
+a2a:                             # P2-5 A2A 服务端（send/get/cancel + SSE + push）
+  enabled: false
+  public_base_url: ""            # Agent Card 里的 url 前缀；空=按请求地址
+  streaming: false               # message/stream、tasks/resubscribe（SSE）
+  push_notifications: false      # tasks/pushNotificationConfig/* 回调外部 webhook
