@@ -150,6 +150,12 @@ python -m pytest
 
 设计取舍与实测复盘：`docs/公众号-AFS多机AI舰队.md`，控制台截图在 `docs/images/`。
 
+## 许可
+
+MIT，见 [LICENSE](LICENSE)。
+
+许可证只覆盖本项目代码。被调度的各家 CLI 及其账号、订阅各自归属，本项目不转售、不代理任何模型服务。
+
 ## 目录
 
 ```
