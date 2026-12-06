@@ -60,7 +60,8 @@ tools/trae-mcp-snippet.json
 tools/*.bak-*
 
 # 本地临时脚本/诊断脚本（不进 git）
-_*.sh
-_*.ps1
-_*.py
+# 只忽略仓库根目录的临时脚本：写成 `_*.py` 会连 __init__.py 一起忽略
+/_*.sh
+/_*.ps1
+/_*.py
 *.gif
